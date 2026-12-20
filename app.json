@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "CMG Client",
+    "slug": "cmg-client",
+    "scheme": "cmgclient",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F6F5F4",
+    "ios": {
+      "bundleIdentifier": "ca.commonwealthmigration.client",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to open your CMG file quickly.",
+        "NSCameraUsageDescription": "The camera scans your documents so you can send them to your case officer."
+      }
+    },
+    "android": {
+      "package": "ca.commonwealthmigration.client",
+      "permissions": [
+        "CAMERA",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "POST_NOTIFICATIONS",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#D52B1E"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to open your CMG file quickly."
+        }
+      ],
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "The camera scans your documents so you can send them to your case officer."
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "https://www.cmgsales.ca",
+      "privacyUrl": "https://www.commonwealthmigration.ca/privacy-policy",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5d6aa86d-823c-45d3-be2b-1c5aa9266633"
+      }
+    },
+    "owner": "cmgsaless-team"
+  }
+}
