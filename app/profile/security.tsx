@@ -20,7 +20,7 @@ export default function Security() {
     if (pw.length < 10 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) { setError('Use at least 10 characters, with a letter and a number.'); return; }
     if (pw !== pw2) { setError('The two passwords do not match.'); return; }
     setBusy(true); setError(null);
-    try { const r = await api<{ accessToken: string; refreshToken: string; refreshExpiresAt: number }>('/auth/password', { body: { newPassword: pw, acceptTerms: true } }); await saveSession(r); setPw(''); setPw2(''); toast('Password changed. Other devices are signed out.'); }
+    try { const r = await api<{ accessToken: string; refreshToken: string; refreshExpiresAt: number }>('/auth/password', { body: { newPassword: pw } }); await saveSession(r); setPw(''); setPw2(''); toast('Password changed. Other devices are signed out.'); }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not change your password.'); } finally { setBusy(false); }
   };
   const del = () => confirmAction('Request account deletion?', 'We will ask your CMG team to delete your app account. Records the College requires us to keep (your closed files) stay in our system.', 'Request deletion', async () => { try { const r = await api<{ message: string }>('/account/deletion', { body: {} }); toast(r.message); } catch (e) { toast(e instanceof ApiError ? e.message : 'Could not send'); } });

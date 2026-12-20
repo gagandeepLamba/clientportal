@@ -65,13 +65,14 @@ export default function Upload() {
         if (noExpiry) form.append('noExpiry', 'true');
       }
       await api(`/checklist/${item.id}/upload`, { form });
+      await deleteLocal(pages.map((p) => p.uri));   // sent: nothing stays on the phone
       trackEvent('upload_completed', { pages: pages.length });
       toast('Sent to your case officer');
       router.back();
     } catch (e) { setError(e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Upload failed. Please try again.'); }
     finally {
       setBusy(false);
-      await deleteLocal([...pages.map((p) => p.uri), ...(temp ? [temp] : [])]);   // nothing stays on the phone
+      if (temp) await deleteLocal([temp]);   // the scans stay until the upload worked, so Send can be retried
     }
   };
 

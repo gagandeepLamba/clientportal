@@ -10,10 +10,12 @@ type Session = { accessToken: string; refreshToken: string; refreshExpiresAt: nu
 const KEY = 'cmg.session';
 let session: Session | null = null;
 let onSignedOut: () => void = () => undefined;
-let refreshing: Promise<boolean> | null = null;
+type RefreshResult = 'ok' | 'rejected' | 'offline';
+let refreshing: Promise<RefreshResult> | null = null;
 
 export const setSignedOutHandler = (fn: () => void) => { onSignedOut = fn; };
 export const hasSession = () => Boolean(session);
+export const currentRefreshToken = () => session?.refreshToken || null;
 
 export async function loadSession() {
   const raw = await secure.get(KEY);
@@ -28,16 +30,17 @@ export async function loadSession() {
 export async function saveSession(s: Session) { session = s; await secure.set(KEY, JSON.stringify(s)); }
 export async function clearSession() { session = null; await secure.remove(KEY); }
 
-async function refresh(): Promise<boolean> {
-  if (!session) return false;
+async function refresh(): Promise<RefreshResult> {
+  if (!session) return 'rejected';
   refreshing ??= (async () => {
     try {
       const res = await fetch(`${API_URL}/api/app/auth/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: session!.refreshToken }) });
-      if (!res.ok) return false;
+      if (res.status >= 500) return 'offline';           // server trouble is not a sign-out
+      if (!res.ok) return 'rejected';
       const json = await res.json() as Session;
       await saveSession({ accessToken: json.accessToken, refreshToken: json.refreshToken, refreshExpiresAt: json.refreshExpiresAt });
-      return true;
-    } catch { return false; } finally { refreshing = null; }
+      return 'ok';
+    } catch { return 'offline'; } finally { refreshing = null; }
   })();
   return refreshing;
 }
@@ -53,8 +56,10 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   let res: Response;
   try { res = await send(); } catch { throw new ApiError('No connection. Check your internet and try again.', 0, 'network'); }
   if (res.status === 401 && opts.auth !== false && session) {
-    if (await refresh()) res = await send();
-    if (res.status === 401) { await clearSession(); onSignedOut(); }
+    const outcome = await refresh();
+    if (outcome === 'offline') throw new ApiError('No connection. Check your internet and try again.', 0, 'network');
+    if (outcome === 'ok') res = await send();
+    if (outcome === 'rejected' || res.status === 401) { await clearSession(); onSignedOut(); }
   }
   if (opts.raw) return res as unknown as T;
   const json = await res.json().catch(() => ({})) as { error?: string; code?: string };

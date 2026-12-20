@@ -1,8 +1,7 @@
 import React from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { API_URL } from '@/config';
 import { api, type InvoiceItem } from '@/api/client';
 import { Card, Empty, ErrorState, Loading, Pill, Screen, ScreenTitle, SmallButton, Txt, useToast } from '@/components/ui';
 import { useApi } from '@/hooks/useApi';
@@ -11,15 +10,12 @@ import { colors } from '@/theme';
 
 type Data = { items: InvoiceItem[]; balanceDue: number; receipts: InvoiceItem[] };
 
-// Invoices and receipts come live from CRM Accounts. The PDF is fetched with the session and opened without being saved to Files or Photos.
+// Invoices and receipts come live from CRM Accounts. The PDF opens through a 5 minute signed https link (a data: URI is refused by the
+// phone's in-app browser). Nothing is saved to Files or Photos by the app.
 async function openPdf(kind: 'invoices' | 'receipts', id: number) {
-  const res = await api<Response>(`/${kind}/${id}/pdf`, { raw: true });
-  if (!res.ok) throw new Error('Could not open the PDF');
-  const blob = await res.blob();
-  if (Platform.OS === 'web') { window.open(URL.createObjectURL(blob), '_blank'); return; }
-  const reader = new FileReader();
-  const dataUri: string = await new Promise((ok, no) => { reader.onload = () => ok(String(reader.result)); reader.onerror = no; reader.readAsDataURL(blob); });
-  await WebBrowser.openBrowserAsync(dataUri).catch(() => Linking.openURL(`${API_URL}`));
+  const link = await api<{ url: string }>(`/${kind}/${id}/link`);
+  if (Platform.OS === 'web') { window.open(link.url, '_blank'); return; }
+  await WebBrowser.openBrowserAsync(link.url);
 }
 
 export default function Invoices() {

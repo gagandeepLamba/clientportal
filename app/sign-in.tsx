@@ -16,7 +16,13 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [bio, setBio] = useState<string | null>(null);
   useEffect(() => { (async () => { setBio((await biometricAvailable()) ? await biometricLabel() : null); })(); }, []);
-  useEffect(() => { if (status === 'locked') void signInWithBiometrics(); }, [status, signInWithBiometrics]);
+  const tryFace = async () => {
+    const r = await signInWithBiometrics();
+    if (r === 'offline') setError('No connection. Check your internet, then tap the button to try again.');
+    return r;
+  };
+  useEffect(() => { if (status === 'locked') void tryFace(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   const submit = async () => {
     if (!email.trim() || !password) { setError('Enter your email or username and your password.'); return; }
@@ -29,7 +35,8 @@ export default function SignIn() {
   };
   const face = async () => {
     if (!hasStoredSession) { setError(`Sign in with your password once to turn on ${bio}.`); return; }
-    if (!(await signInWithBiometrics())) setError(`${bio} did not open your file. Use your password.`);
+    const r = await tryFace();
+    if (r === 'failed') setError(`${bio} did not open your file. Use your password.`);
   };
 
   return (

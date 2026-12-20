@@ -3,7 +3,8 @@ import { AppState } from 'react-native';
 import { api, ApiError, clearSession, loadSession, saveSession, setSignedOutHandler, type Me } from '@/api/client';
 import { biometricAvailable, biometricEnabled, setBiometricEnabled, unlockWithBiometrics } from '@/lib/biometrics';
 import { clearLocalFiles } from '@/lib/cache';
-import { registerForPush, setupNotifications, unregisterPush } from '@/lib/push';
+import { registerForPush, setupNotifications } from '@/lib/push';
+import { flushPendingLogout, serverLogout } from '@/lib/logout';
 import { trackEvent } from '@/lib/analytics';
 
 type Status = 'loading' | 'signedOut' | 'locked' | 'passwordChange' | 'consent' | 'ready';
@@ -12,7 +13,9 @@ type Tokens = { accessToken: string; refreshToken: string; refreshExpiresAt: num
 type Auth = {
   status: Status; me: Me | null; refreshMe: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signInWithBiometrics: () => Promise<boolean>;
+  signInWithBiometrics: () => Promise<'ok' | 'failed' | 'offline'>;
+  relocked: boolean;
+  unlockApp: () => Promise<boolean>;
   setPassword: (newPassword: string, acceptTerms: boolean) => Promise<void>;
   acceptConsent: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -27,6 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [me, setMe] = useState<Me | null>(null);
   const [hasStoredSession, setHasStored] = useState(false);
+  const [relocked, setRelocked] = useState(false);
   const backgroundedAt = useRef<number | null>(null);
 
   const settle = useCallback((m: Me) => {
@@ -55,8 +59,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!s) { setStatus('signedOut'); return; }
       setHasStored(true);
       if ((await biometricEnabled()) && (await biometricAvailable())) { setStatus('locked'); return; }
-      try { await loadMe(); } catch { setStatus('signedOut'); }
+      try { await loadMe(); }
+      catch (e) {
+        // Only a refused session signs out. Offline, the stored session stays and the sign-in screen offers a retry.
+        if (e instanceof ApiError && e.status !== 0 && e.status !== 401 && e.status < 500) setStatus('signedOut');
+        else if (!(e instanceof ApiError && e.status === 401)) setStatus('locked');
+      }
     })();
+    void flushPendingLogout();
   }, [loadMe]);
 
   // Coming back after a minute away re-locks the app when biometrics are on.
@@ -65,7 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (s === 'background' || s === 'inactive') { backgroundedAt.current ??= Date.now(); return; }
       const away = backgroundedAt.current ? Date.now() - backgroundedAt.current : 0;
       backgroundedAt.current = null;
-      if (away > LOCK_AFTER_MS && status === 'ready' && (await biometricEnabled())) setStatus('locked');
+      if (away > LOCK_AFTER_MS && status === 'ready' && (await biometricEnabled())) setRelocked(true);   // an overlay: open screens and unsent scans stay where they are
     });
     return () => sub.remove();
   }, [status]);
@@ -75,14 +85,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveSession({ accessToken: res.accessToken, refreshToken: res.refreshToken, refreshExpiresAt: res.refreshExpiresAt });
     setHasStored(true);
     trackEvent('sign_in');
+    void flushPendingLogout();
     await loadMe();
   }, [loadMe]);
 
-  const signInWithBiometrics = useCallback(async () => {
-    if (!(await loadSession())) return false;
-    if (!(await unlockWithBiometrics())) return false;
-    try { await loadMe(); return true; } catch { await hardSignOut(); return false; }
-  }, [loadMe, hardSignOut]);
+  const signInWithBiometrics = useCallback(async (): Promise<'ok' | 'failed' | 'offline'> => {
+    if (!(await loadSession())) return 'failed';
+    if (!(await unlockWithBiometrics())) return 'failed';
+    try { await loadMe(); return 'ok'; }
+    catch (e) {
+      // A refused session was already cleared by the API layer. A network or server problem keeps the session: stay locked and retry.
+      if (e instanceof ApiError && e.status === 401) return 'failed';
+      return 'offline';
+    }
+  }, [loadMe]);
+
+  const unlockApp = useCallback(async () => { if (await unlockWithBiometrics()) { setRelocked(false); return true; } return false; }, []);
 
   const setPassword = useCallback(async (newPassword: string, acceptTerms: boolean) => {
     const res = await api<Tokens>('/auth/password', { body: { newPassword, acceptTerms } });
@@ -96,7 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     trackEvent('sign_out');
-    await unregisterPush();
+    await serverLogout();
+    setRelocked(false);
     // Cached files cleared, stored session removed: Face ID has nothing to open until the next password sign-in (T8).
     await clearLocalFiles();
     await setBiometricEnabled(false);
@@ -105,6 +124,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshMe = useCallback(async () => { try { await loadMe(); } catch (e) { if (!(e instanceof ApiError) || e.status === 401) return; } }, [loadMe]);
 
-  const value = useMemo(() => ({ status, me, refreshMe, signIn, signInWithBiometrics, setPassword, acceptConsent, signOut, hasStoredSession }), [status, me, refreshMe, signIn, signInWithBiometrics, setPassword, acceptConsent, signOut, hasStoredSession]);
+  const value = useMemo(() => ({ status, me, refreshMe, relocked, unlockApp, signIn, signInWithBiometrics, setPassword, acceptConsent, signOut, hasStoredSession }), [status, me, refreshMe, relocked, unlockApp, signIn, signInWithBiometrics, setPassword, acceptConsent, signOut, hasStoredSession]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

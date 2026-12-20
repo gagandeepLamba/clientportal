@@ -17,7 +17,7 @@ const RELATIONS = ['Spouse / partner', 'Child', 'Parent', 'Sibling', 'Other'];
 // Request (centre tab): turns an existing client into repeat business. Every request lands in the CRM under the existing client profile.
 export default function Request() {
   const router = useRouter(); const toast = useToast(); const { me, refreshMe } = useAuth();
-  const params = useLocalSearchParams<{ type?: string }>();
+  const params = useLocalSearchParams<{ type?: string; n?: string }>();
   const catalog = useApi<Catalog>('/catalog');
   const [type, setType] = useState<string>('new_service');
   const [service, setService] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export default function Request() {
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ firstReplyDue: string | null } | null>(null);
   useEffect(() => trackScreen('request'), []);
-  useEffect(() => { if (params.type) { setType(String(params.type)); setSent(null); } }, [params.type]);
+  useEffect(() => { if (params.type) { setType(String(params.type)); setSent(null); } }, [params.type, params.n]);
 
   const family = (me as Me | null)?.family || [];
   const needsService = type === 'new_service';
@@ -40,7 +40,7 @@ export default function Request() {
     if (who === 'new' && newName.trim().length < 2) { setError('Enter the name of the person this is for.'); return; }
     setBusy(true);
     try {
-      const body: Record<string, unknown> = { type, service: showService ? service : undefined, note, forWho: who === 'me' ? 'self' : who === 'new' ? 'family_new' : 'family' };
+      const body: Record<string, unknown> = { type, service: showService ? service : undefined, note };
       body.forWho = who === 'me' ? 'self' : who === 'new' ? 'new' : 'family';
       if (who !== 'me' && who !== 'new') body.familyMemberId = Number(who);
       if (who === 'new') { body.forName = newName; body.forRelationship = newRel; }

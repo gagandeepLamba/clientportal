@@ -65,7 +65,7 @@ export default function Services() {
         </Card>
       ))}
 
-      <Pressable testID="add-service" onPress={() => router.push({ pathname: '/request', params: { type: 'new_service' } } as never)} style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#D9C4C1', borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF8F7' }}>
+      <Pressable testID="add-service" onPress={() => router.push({ pathname: '/request', params: { type: 'new_service', n: String(Date.now()) } } as never)} style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#D9C4C1', borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF8F7' }}>
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}><Feather name="plus" size={18} color="#fff" /></View>
         <View style={{ flex: 1 }}><Txt v="small" bold>Add a new service</Txt><Txt v="tiny" color={colors.muted}>Your documents and details are already saved</Txt></View>
       </Pressable>

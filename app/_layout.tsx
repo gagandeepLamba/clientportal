@@ -8,6 +8,7 @@ import { useFonts, Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, P
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ToastProvider, Txt } from '@/components/ui';
 import { usePrivacyShield } from '@/lib/privacy';
+import { LockOverlay } from '@/components/LockOverlay';
 import { colors } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -38,6 +39,7 @@ export default function Root() {
         <ToastProvider>
           <StatusBar style="dark" />
           <Gate />
+          <LockOverlay />
           {hidden && <View style={styles.cover} pointerEvents="none"><Txt v="h2" color="#fff">Commonwealth Migration Group</Txt></View>}
         </ToastProvider>
       </AuthProvider>

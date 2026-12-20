@@ -62,8 +62,8 @@ export default function HomeScreen() {
         {[
           { key: 'upload', icon: 'upload' as const, label: 'Upload a document', onPress: () => router.push('/documents') },
           { key: 'wa', icon: 'message-circle' as const, label: 'WhatsApp my case team', tint: colors.greenTint, color: colors.green, onPress: async () => { if (me) { const t = await openWhatsApp(me, file?.fileNumber || me.clientCode); if (t) toast(t); } } },
-          { key: 'service', icon: 'plus' as const, label: 'Add a new service', onPress: () => router.push({ pathname: '/request', params: { type: 'new_service' } } as never) },
-          { key: 'consult', icon: 'calendar' as const, label: 'Book a consultation', onPress: () => router.push({ pathname: '/request', params: { type: 'consultation' } } as never) },
+          { key: 'service', icon: 'plus' as const, label: 'Add a new service', onPress: () => router.push({ pathname: '/request', params: { type: 'new_service', n: String(Date.now()) } } as never) },
+          { key: 'consult', icon: 'calendar' as const, label: 'Book a consultation', onPress: () => router.push({ pathname: '/request', params: { type: 'consultation', n: String(Date.now()) } } as never) },
         ].map((a) => (
           <Card key={a.key} testID={`quick-${a.key}`} onPress={a.onPress} style={{ width: '47.5%', gap: 10, minHeight: 96 }}>
             <IconTile icon={a.icon} tint={a.tint} color={a.color} /><Txt v="small" bold>{a.label}</Txt>
