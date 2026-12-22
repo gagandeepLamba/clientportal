@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '@/auth/AuthContext';
 import type { Home } from '@/api/client';
-import { Avatar, Card, ErrorState, IconTile, Loading, Screen, SmallButton, StepBar, Txt, useToast } from '@/components/ui';
+import { Avatar, CaseNoteBox, Card, ErrorState, IconTile, Loading, Screen, SmallButton, StepBar, Txt, useToast } from '@/components/ui';
 import { Leaf } from '@/components/Logo';
 import { useApi } from '@/hooks/useApi';
 import { openWhatsApp } from '@/lib/handoff';
@@ -41,6 +41,8 @@ export default function HomeScreen() {
           <Txt v="small" color="#fff">Step {file.step} of {file.stepCount} · {file.stepLabel}</Txt>
         </Pressable>
       )}
+
+      {data && (data.fileNotes || []).length > 0 && <View style={{ gap: 8 }}>{(data.fileNotes || []).map((n) => <CaseNoteBox key={n.id} note={n} testID={`file-note-${n.id}`} />)}</View>}
 
       {data && data.documentsNeeded.count > 0 && (
         <Card style={{ gap: 4, paddingVertical: 10 }}>

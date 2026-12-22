@@ -4,7 +4,7 @@ import { confirmAction } from '@/lib/confirm';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { api, ApiError, type Checklist, type ChecklistItem, type Service, type VaultDoc } from '@/api/client';
-import { Bar, Banner, Card, Empty, ErrorState, Loading, Pill, Screen, Segmented, SmallButton, Txt, useToast } from '@/components/ui';
+import { Bar, Banner, CaseNoteBox, Card, Empty, ErrorState, Loading, Pill, Screen, Segmented, SmallButton, Txt, useToast } from '@/components/ui';
 import { useApi } from '@/hooks/useApi';
 import { daysLabel, shortDate } from '@/lib/format';
 import { viewDocument } from '@/lib/viewDocument';
@@ -66,12 +66,14 @@ export default function Documents() {
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Txt v="small" bold testID="progress-text">{approved} of {total} approved</Txt><Txt v="small" color={colors.muted}>{pct}%</Txt></View>
                     <Bar pct={pct} />
                   </View>
+                  {(checklist.data.fileNotes || []).length > 0 && <View style={{ gap: 8 }}>{(checklist.data.fileNotes || []).map((n) => <CaseNoteBox key={n.id} note={n} testID={`file-note-${n.id}`} />)}</View>}
                   <Card style={{ padding: 0 }}>
                     {items.map((it, i) => {
                       const st = STATUS[it.status];
                       const expSoon = it.expiry?.daysLeft != null && it.expiry.daysLeft <= 60 && it.status === 'approved';
                       return (
-                        <Pressable key={it.id} testID={`item-${it.key}`} onPress={() => it.status === 'approved' || it.status === 'under_review' ? void viewDocument(it.id).catch(() => toast('Could not open the file')) : router.push({ pathname: '/upload/[itemId]', params: { itemId: it.id, opportunityId: String(current.opportunityId) } } as never)}
+                        <View key={it.id} testID={`row-${it.key}`}>
+                        <Pressable testID={`item-${it.key}`} onPress={() => it.status === 'approved' || it.status === 'under_review' ? void viewDocument(it.id).catch(() => toast('Could not open the file')) : router.push({ pathname: '/upload/[itemId]', params: { itemId: it.id, opportunityId: String(current.opportunityId) } } as never)}
                           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
                           <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: st.tint, alignItems: 'center', justifyContent: 'center' }}><Feather name={st.icon} size={15} color={st.color} /></View>
                           <View style={{ flex: 1, gap: 1 }}>
@@ -84,6 +86,8 @@ export default function Documents() {
                           {it.status === 'to_upload' && <SmallButton testID={`upload-${it.key}`} title="Upload" onPress={() => router.push({ pathname: '/upload/[itemId]', params: { itemId: it.id, opportunityId: String(current.opportunityId) } } as never)} />}
                           {expSoon && <Pill label="Expiring" bg={colors.amberTint} fg={colors.amber} />}
                         </Pressable>
+                        {(it.notes || []).length > 0 && <View style={{ gap: 8, paddingHorizontal: 14, paddingBottom: 12 }}>{(it.notes || []).map((n) => <CaseNoteBox key={n.id} note={n} testID={`note-${n.id}`} />)}</View>}
+                        </View>
                       );
                     })}
                   </Card>

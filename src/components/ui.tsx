@@ -164,3 +164,22 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: MIN_TAP + 6, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
   toast: { position: 'absolute', alignSelf: 'center', backgroundColor: colors.ink, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, maxWidth: '88%' },
 });
+
+/** A case officer note (spec 22 Dec 2026): open = text #D80621 on #FDF1F2 with a 4 px red left border and a bold heading with a warning icon;
+ *  resolved = grey and labelled "Resolved". The whole note is shown, never shortened, in body-size text. */
+export function CaseNoteBox({ note, testID }: { note: { body: string; status: 'open' | 'resolved'; officer: string; createdLabel: string | null }; testID?: string }) {
+  if (note.status === 'resolved') {
+    return (
+      <View testID={testID} style={{ backgroundColor: '#F3F4F6', borderLeftWidth: 4, borderLeftColor: '#9CA3AF', borderTopRightRadius: 8, borderBottomRightRadius: 8, padding: 10 }}>
+        <Text style={{ fontSize: 14, color: '#4B5563' }}><Text style={{ fontWeight: '700' }}>Resolved</Text> · {note.body}</Text>
+      </View>
+    );
+  }
+  return (
+    <View testID={testID} accessibilityRole="alert" style={{ backgroundColor: '#FDF1F2', borderLeftWidth: 4, borderLeftColor: '#D80621', borderTopRightRadius: 8, borderBottomRightRadius: 8, padding: 10, gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Feather name="alert-triangle" size={16} color="#D80621" /><Text style={{ fontSize: 14, fontWeight: '700', color: '#D80621' }}>Note from your case officer</Text></View>
+      <Text style={{ fontSize: 14, color: '#D80621' }}>{note.body}</Text>
+      <Text style={{ fontSize: 12, color: '#6B7280' }}>{note.officer}{note.createdLabel ? ` · ${note.createdLabel}` : ''}</Text>
+    </View>
+  );
+}

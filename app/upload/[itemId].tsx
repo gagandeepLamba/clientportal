@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { api, ApiError, type Checklist, type VaultDoc } from '@/api/client';
-import { Banner, Button, Card, Field, Loading, Txt, useToast } from '@/components/ui';
+import { Banner, Button, CaseNoteBox, Card, Field, Loading, Txt, useToast } from '@/components/ui';
 import { useApi } from '@/hooks/useApi';
 import { deleteLocal } from '@/lib/cache';
 import { humanSize, shortDate, validIsoDate } from '@/lib/format';
@@ -93,6 +93,7 @@ export default function Upload() {
       {checklist.data && !item && <View style={{ padding: 20 }}><Banner tone="error">This item is no longer on your checklist.</Banner></View>}
       {item && (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          {(item.notes || []).map((n) => <CaseNoteBox key={n.id} note={n} testID={`note-${n.id}`} />)}
           <View style={{ backgroundColor: colors.amberTint, borderRadius: 12, padding: 12 }}>
             <Txt v="small"><Txt v="small" bold>What we need: </Txt>{item.instructions || `A clear, complete copy of ${item.label.toLowerCase()}. PDF, JPG or PNG, up to ${Math.min(item.maxMb, 20)} MB.`}</Txt>
             {item.status === 'reupload' && item.reason ? <Txt v="small" color={colors.red} style={{ marginTop: 6 }}>Your case officer said: {item.reason}</Txt> : null}

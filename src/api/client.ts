@@ -84,16 +84,19 @@ export type Service = {
 };
 export type DocStatus = 'to_upload' | 'under_review' | 'reupload' | 'approved';
 export type ExpiryProfile = { id: number; key: string; name: string; noun: string; source: 'printed' | 'calculated' | 'none'; baseLabel: string | null; validityMonths: number | null; expiryRequired: boolean; allowNoExpiry: boolean } | null;
+/** A note from the case officer, already filtered to those marked visible to the client (spec 22 Dec 2026). */
+export type CaseNote = { id: number; body: string; status: 'open' | 'resolved'; officer: string; createdLabel: string | null; documentId: string | null };
 export type ChecklistItem = {
   id: string; key: string; label: string; applicant: string | null; section: string | null; mandatory: boolean; instructions: string | null; status: DocStatus; reason: string | null;
-  version: number; uploadedAt: string | null; maxMb: number; usedFor: string[] | null; reused: boolean;
+  version: number; uploadedAt: string | null; maxMb: number; usedFor: string[] | null; reused: boolean; notes?: CaseNote[];
   expiry: { date: string | null; status: string; label: string; daysLeft: number | null; profile: ExpiryProfile } | null;
 };
-export type Checklist = { opportunityId: number; service: string; locked: boolean; message: string | null; due?: { amount: number; currency: string; dueDate: string | null } | null; items: ChecklistItem[]; progress: { approved: number; total: number } };
+export type Checklist = { opportunityId: number; service: string; locked: boolean; message: string | null; due?: { amount: number; currency: string; dueDate: string | null } | null; items: ChecklistItem[]; progress: { approved: number; total: number }; fileNotes?: CaseNote[]; openNotes?: number };
 export type VaultDoc = { id: string; label: string; applicant: string | null; approvedOn: string | null; version: number; mime: string | null; size: number | null; expiryDate: string | null; daysLeft: number | null; expiryState: 'none' | 'ok' | 'soon' | 'expired'; usedFor: string[] };
 export type Home = {
   me: { firstName: string; initials: string; name: string }; activeFile: Service | null;
   documentsNeeded: { count: number; items: { id: string; label: string; opportunityId: number; service: string | null; reupload: boolean; reason: string | null }[] };
+  fileNotes?: CaseNote[]; openNotes?: number;
   expiryAlerts: { documentId: string; label: string; daysLeft: number; expiryDate: string | null }[];
 };
 export type AppRequest = { id: number; type: string; typeLabel: string; title: string; forName: string | null; note: string | null; status: string; statusLabel: string; createdAt: string; firstReplyDue: string | null; counsellor: string | null };
